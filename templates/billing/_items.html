@@ -1,0 +1,46 @@
+{% if groups %}
+<div class="table-wrap">
+<table class="simple">
+    <thead>
+        <tr>
+            <th>Description</th><th>Service date</th><th class="right">Qty</th>
+            <th class="right">Unit price</th><th class="right">Amount</th>
+            {% if can_edit %}<th></th>{% endif %}
+        </tr>
+    </thead>
+    {% for group in groups %}
+    <tbody>
+        <tr class="group"><th colspan="{% if can_edit %}6{% else %}5{% endif %}">{{ group.category.category_name }}</th></tr>
+        {% for item in group.items %}
+        <tr>
+            <td>{{ item.description }}</td>
+            <td>{{ item.service_date|date:"M d, Y"|default:"-" }}</td>
+            <td class="right">{{ item.quantity|floatformat:"-2" }}</td>
+            <td class="right">₱{{ item.unit_price|floatformat:"2g" }}</td>
+            <td class="right">₱{{ item.line_total|floatformat:"2g" }}</td>
+            {% if can_edit %}
+            <td class="right nowrap">
+                <a class="btn secondary small" href="{% url 'staff_item_edit' item.pk %}">Edit</a>
+                <form method="post" action="{% url 'staff_item_delete' item.pk %}" style="display:inline"
+                      onsubmit="return confirm('Remove this charge?');">
+                    {% csrf_token %}<button type="submit" class="btn secondary small">Remove</button>
+                </form>
+            </td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+        <tr class="subtotal">
+            <td colspan="4" class="right">{{ group.category.category_name }} subtotal</td>
+            <td class="right">₱{{ group.subtotal|floatformat:"2g" }}</td>
+            {% if can_edit %}<td></td>{% endif %}
+        </tr>
+    </tbody>
+    {% endfor %}
+    <tfoot>
+        <tr><th colspan="4" class="right">Total</th><th class="right">₱{{ bill.total_amount|floatformat:"2g" }}</th>{% if can_edit %}<th></th>{% endif %}</tr>
+    </tfoot>
+</table>
+</div>
+{% else %}
+<p class="muted">No charges have been added to this bill yet.</p>
+{% endif %}

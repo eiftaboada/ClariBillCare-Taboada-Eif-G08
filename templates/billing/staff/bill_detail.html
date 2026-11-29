@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Bill {{ bill.bill_no }} - ClariBill Care{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h1>Bill {{ bill.bill_no }} <span class="badge status-{{ bill.status|lower }}">{{ bill.get_status_display }}</span></h1>
+    <a class="btn secondary" href="{% url 'staff_bill_list' %}">Back to bills</a>
+</div>
+
+<div class="card">
+    <dl class="facts">
+        <dt>Patient</dt><dd>{{ bill.patient.full_name }} ({{ bill.patient.hospital_patient_no }})</dd>
+        <dt>Admission date</dt><dd>{{ bill.admission_date|date:"F d, Y" }}</dd>
+        <dt>Discharge date</dt><dd>{{ bill.discharge_date|date:"F d, Y"|default:"-" }}</dd>
+        <dt>Billing date</dt><dd>{{ bill.billing_date|date:"F d, Y" }}</dd>
+        <dt>Due date</dt><dd>{{ bill.due_date|date:"F d, Y" }}</dd>
+        <dt>Created by</dt><dd>{{ bill.created_by.get_full_name|default:bill.created_by.username }}</dd>
+        {% if bill.issued_at %}<dt>Issued</dt><dd>{{ bill.issued_at|date:"M d, Y h:i A" }}</dd>{% endif %}
+        {% if bill.status == 'VOIDED' %}<dt>Void reason</dt><dd>{{ bill.void_reason }}</dd>{% endif %}
+        <dt>Total</dt><dd>₱{{ bill.total_amount|floatformat:"2g" }}</dd>
+        <dt>Paid</dt><dd>₱{{ amount_paid|floatformat:"2g" }}</dd>
+        <dt>Balance</dt><dd><strong>₱{{ balance|floatformat:"2g" }}</strong></dd>
+    </dl>
+    <div class="actions">
+        {% if bill.can_edit %}<a class="btn secondary" href="{% url 'staff_bill_edit' bill.pk %}">Edit bill</a>{% endif %}
+        {% if bill.can_issue %}
+        <form method="post" action="{% url 'staff_bill_issue' bill.pk %}" onsubmit="return confirm('Issue this bill? The patient will be able to see it.');">
+            {% csrf_token %}<button type="submit" class="btn">Issue bill</button>
+        </form>
+        {% endif %}
+        {% if bill.can_record_payment %}<a class="btn" href="{% url 'staff_payment_add' bill.pk %}">Record payment</a>{% endif %}
+        {% if bill.can_void %}<a class="btn secondary" href="{% url 'staff_bill_void' bill.pk %}">Void bill</a>{% endif %}
+        {% if bill.can_delete %}
+        <form method="post" action="{% url 'staff_bill_delete' bill.pk %}" onsubmit="return confirm('Delete this draft bill?');">
+            {% csrf_token %}<button type="submit" class="btn secondary">Delete draft</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="page-head">
+        <h2>Charges</h2>
+        {% if bill.can_edit %}<a class="btn small" href="{% url 'staff_item_add' bill.pk %}">Add charge</a>{% endif %}
+    </div>
+    {% include "billing/_items.html" with can_edit=bill.can_edit %}
+</div>
+
+<div class="card">
+    <h2>Payments</h2>
+    {% if payments %}
+    <div class="table-wrap">
+    <table class="simple">
+        <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="right">Amount</th><th>Status</th><th>Recorded by</th><th></th></tr></thead>
+        <tbody>
+        {% for pay in payments %}
+            <tr>
+                <td>{{ pay.payment_date|date:"M d, Y" }}</td>
+                <td>{{ pay.get_payment_method_display }}</td>
+                <td>{{ pay.reference_no|default:"-" }}</td>
+                <td class="right">₱{{ pay.amount|floatformat:"2g" }}</td>
+                <td>{{ pay.get_status_display }}{% if pay.void_reason %}<div class="muted small">{{ pay.void_reason }}</div>{% endif %}</td>
+                <td>{{ pay.recorded_by.username }}</td>
+                <td class="right">{% if pay.status == 'RECORDED' %}<a class="btn secondary small" href="{% url 'staff_payment_void' pay.pk %}">Void</a>{% endif %}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+        <p class="muted">No payments have been recorded for this bill.</p>
+    {% endif %}
+</div>
+{% endblock %}

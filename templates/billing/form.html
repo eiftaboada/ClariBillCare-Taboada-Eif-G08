@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ form_title }} - ClariBill Care{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+    <h1>{{ form_title }}</h1>
+    {% if form_intro %}<p class="muted">{{ form_intro }}</p>{% endif %}
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="actions">
+            <button type="submit" class="btn">{{ submit_label }}</button>
+            <a class="btn secondary" href="{{ cancel_url }}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
