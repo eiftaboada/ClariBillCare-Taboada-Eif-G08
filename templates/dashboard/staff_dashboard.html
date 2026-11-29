@@ -2,21 +2,53 @@
 {% block title %}Staff Dashboard - ClariBill Care{% endblock %}
 {% block content %}
 <h1>Billing Staff Dashboard</h1>
-<p class="muted">Welcome, {{ user.first_name|default:user.username }}. Here is an overview of the accounts in the system.</p>
+<p class="muted">Welcome, {{ user.first_name|default:user.username }}. Here is an overview of billing and accounts in the system.</p>
 
 <div class="tiles">
+    <a class="tile" href="{% url 'staff_bill_list' %}"><strong>Bills</strong>Create, issue, edit and void patient bills.</a>
+    <a class="tile" href="{% url 'staff_bill_create' %}"><strong>New bill</strong>Start a draft bill for a patient.</a>
+    <a class="tile" href="{% url 'staff_patient_list' %}"><strong>Patient records</strong>Maintain hospital patient records.</a>
     <a class="tile" href="{% url 'profile' %}"><strong>My Profile</strong>Keep your contact details and profile photo up to date.</a>
 </div>
 
-
 <div class="grid">
+    <div class="stat"><div class="num">₱{{ outstanding|floatformat:"2g" }}</div><div class="label">Outstanding balance</div></div>
+    <div class="stat"><div class="num">{{ open_count }}</div><div class="label">Bills awaiting payment</div></div>
+    <div class="stat"><div class="num">{{ draft_count }}</div><div class="label">Draft bills</div></div>
+    <div class="stat"><div class="num">{{ patient_record_count }}</div><div class="label">Patient records</div></div>
     <div class="stat"><div class="num">{{ patient_count }}</div><div class="label">Patient accounts</div></div>
     <div class="stat"><div class="num">{{ staff_count }}</div><div class="label">Billing staff accounts</div></div>
 </div>
 
 <div class="card">
+    <h2>Recent bills</h2>
+    {% if recent_bills %}
+    <div class="table-wrap">
+    <table class="simple">
+        <thead><tr><th>Bill no.</th><th>Patient</th><th>Due date</th><th class="right">Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for bill in recent_bills %}
+            <tr>
+                <td>{{ bill.bill_no }}</td>
+                <td>{{ bill.patient.full_name }}</td>
+                <td>{{ bill.due_date|date:"M d, Y" }}</td>
+                <td class="right">₱{{ bill.total_amount|floatformat:"2g" }}</td>
+                <td><span class="badge status-{{ bill.status|lower }}">{{ bill.get_status_display }}</span></td>
+                <td class="right"><a class="btn secondary small" href="{% url 'staff_bill_detail' bill.pk %}">Open</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+        <p class="muted">No bills have been created yet.</p>
+    {% endif %}
+</div>
+
+<div class="card">
     <h2>Recently registered patients</h2>
     {% if recent_patients %}
+    <div class="table-wrap">
     <table class="simple">
         <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Registered</th></tr></thead>
         <tbody>
@@ -25,12 +57,13 @@
         {% endfor %}
         </tbody>
     </table>
+    </div>
     {% else %}
         <p class="muted">No patients have registered yet.</p>
     {% endif %}
 </div>
 
 {% if user.is_staff %}
-<div class="actions"><a class="btn secondary" href="{% url 'admin:index' %}">Manage accounts in the admin site</a></div>
+<div class="actions"><a class="btn secondary" href="{% url 'admin:index' %}">Open the admin site</a></div>
 {% endif %}
 {% endblock %}

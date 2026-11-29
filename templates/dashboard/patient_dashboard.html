@@ -5,9 +5,46 @@
 <p class="muted">Welcome, {{ user.first_name|default:user.username }}. This is your personal space in ClariBill Care.</p>
 
 <div class="tiles">
+    <a class="tile" href="{% url 'my_bill_list' %}"><strong>My Bills</strong>See your itemized hospital bills, grouped by charge category.</a>
+    <a class="tile" href="{% url 'my_payment_list' %}"><strong>Payment History</strong>Review the payments recorded on your bills.</a>
     <a class="tile" href="{% url 'profile' %}"><strong>My Profile</strong>Update your contact details and profile photo.</a>
 </div>
 
+{% if not patient_record %}
+<div class="card">
+    <p>Your account is not linked to a hospital patient record yet, so no bills are shown. Please contact the billing office.</p>
+</div>
+{% else %}
+<div class="grid">
+    <div class="stat"><div class="num">₱{{ outstanding|floatformat:"2g" }}</div><div class="label">Outstanding balance</div></div>
+    <div class="stat"><div class="num">{{ open_count }}</div><div class="label">Bills awaiting payment</div></div>
+    <div class="stat"><div class="num">{{ bill_count }}</div><div class="label">Total bills</div></div>
+</div>
+
+<div class="card">
+    <h2>Recent bills</h2>
+    {% if recent_bills %}
+    <div class="table-wrap">
+    <table class="simple">
+        <thead><tr><th>Bill no.</th><th>Due date</th><th class="right">Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for bill in recent_bills %}
+            <tr>
+                <td>{{ bill.bill_no }}</td>
+                <td>{{ bill.due_date|date:"M d, Y" }}</td>
+                <td class="right">₱{{ bill.total_amount|floatformat:"2g" }}</td>
+                <td><span class="badge status-{{ bill.status|lower }}">{{ bill.get_status_display }}</span></td>
+                <td class="right"><a class="btn secondary small" href="{% url 'my_bill_detail' bill.pk %}">View</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+        <p class="muted">You have no bills yet.</p>
+    {% endif %}
+</div>
+{% endif %}
 
 <div class="card">
     <h2>Your account</h2>
@@ -15,6 +52,7 @@
         <dt>Name</dt><dd>{{ user.get_full_name|default:"-" }}</dd>
         <dt>Username</dt><dd>{{ user.username }}</dd>
         <dt>Email</dt><dd>{{ user.email }}</dd>
+        {% if patient_record %}<dt>Hospital patient no.</dt><dd>{{ patient_record.hospital_patient_no }}</dd>{% endif %}
         <dt>Role</dt><dd><span class="badge">{{ user.get_role_display }}</span></dd>
         <dt>Member since</dt><dd>{{ user.date_joined|date:"F d, Y" }}</dd>
     </dl>
