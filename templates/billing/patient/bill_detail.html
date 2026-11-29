@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Bill {{ bill.bill_no }} - ClariBill Care{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h1>Bill {{ bill.bill_no }} <span class="badge status-{{ bill.status|lower }}">{{ bill.get_status_display }}</span></h1>
+    <a class="btn secondary" href="{% url 'my_bill_list' %}">Back to my bills</a>
+</div>
+
+<div class="card">
+    <dl class="facts">
+        <dt>Admission date</dt><dd>{{ bill.admission_date|date:"F d, Y" }}</dd>
+        <dt>Discharge date</dt><dd>{{ bill.discharge_date|date:"F d, Y"|default:"-" }}</dd>
+        <dt>Billing date</dt><dd>{{ bill.billing_date|date:"F d, Y" }}</dd>
+        <dt>Due date</dt><dd>{{ bill.due_date|date:"F d, Y" }}</dd>
+        {% if bill.status == 'VOIDED' %}<dt>Void reason</dt><dd>{{ bill.void_reason }}</dd>{% endif %}
+        <dt>Total</dt><dd>₱{{ bill.total_amount|floatformat:"2g" }}</dd>
+        <dt>Paid</dt><dd>₱{{ amount_paid|floatformat:"2g" }}</dd>
+        <dt>Balance</dt><dd><strong>₱{{ balance|floatformat:"2g" }}</strong></dd>
+    </dl>
+</div>
+
+<div class="card">
+    <h2>Your charges, by category</h2>
+    {% include "billing/_items.html" with can_edit=False %}
+</div>
+
+<div class="card">
+    <h2>Payments on this bill</h2>
+    {% if payments %}
+    <div class="table-wrap">
+    <table class="simple">
+        <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="right">Amount</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for pay in payments %}
+            <tr>
+                <td>{{ pay.payment_date|date:"M d, Y" }}</td>
+                <td>{{ pay.get_payment_method_display }}</td>
+                <td>{{ pay.reference_no|default:"-" }}</td>
+                <td class="right">₱{{ pay.amount|floatformat:"2g" }}</td>
+                <td>{{ pay.get_status_display }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+        <p class="muted">No payments have been recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

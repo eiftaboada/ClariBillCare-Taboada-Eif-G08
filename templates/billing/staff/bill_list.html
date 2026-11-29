@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Bills - ClariBill Care{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h1>Bills</h1>
+    <a class="btn" href="{% url 'staff_bill_create' %}">New bill</a>
+</div>
+<form method="get" class="card filters">
+    <input type="text" name="q" value="{{ q }}" placeholder="Bill number, patient name or patient number">
+    <select name="status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn">Filter</button>
+    {% if q or status %}<a class="btn secondary" href="{% url 'staff_bill_list' %}">Clear</a>{% endif %}
+</form>
+<div class="card">
+    {% if bills %}
+    <div class="table-wrap">
+    <table class="simple">
+        <thead><tr><th>Bill no.</th><th>Patient</th><th>Billing date</th><th>Due date</th><th class="right">Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for bill in bills %}
+            <tr>
+                <td>{{ bill.bill_no }}</td>
+                <td>{{ bill.patient.full_name }}<div class="muted small">{{ bill.patient.hospital_patient_no }}</div></td>
+                <td>{{ bill.billing_date|date:"M d, Y" }}</td>
+                <td>{{ bill.due_date|date:"M d, Y" }}</td>
+                <td class="right">₱{{ bill.total_amount|floatformat:"2g" }}</td>
+                <td><span class="badge status-{{ bill.status|lower }}">{{ bill.get_status_display }}</span></td>
+                <td class="right"><a class="btn secondary small" href="{% url 'staff_bill_detail' bill.pk %}">Open</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+        <p class="muted">No bills found.</p>
+    {% endif %}
+</div>
+{% endblock %}

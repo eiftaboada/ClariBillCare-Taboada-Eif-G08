@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}My bills - ClariBill Care{% endblock %}
+{% block content %}
+<h1>My bills</h1>
+{% if not linked %}
+<div class="card"><p>Your account is not linked to a hospital patient record yet, so there are no bills to show. Please contact the billing office.</p></div>
+{% else %}
+<div class="card">
+    {% if bills %}
+    <div class="table-wrap">
+    <table class="simple">
+        <thead><tr><th>Bill no.</th><th>Billing date</th><th>Due date</th><th class="right">Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for bill in bills %}
+            <tr>
+                <td>{{ bill.bill_no }}</td>
+                <td>{{ bill.billing_date|date:"M d, Y" }}</td>
+                <td>{{ bill.due_date|date:"M d, Y" }}</td>
+                <td class="right">₱{{ bill.total_amount|floatformat:"2g" }}</td>
+                <td><span class="badge status-{{ bill.status|lower }}">{{ bill.get_status_display }}</span></td>
+                <td class="right"><a class="btn secondary small" href="{% url 'my_bill_detail' bill.pk %}">View details</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+        <p class="muted">You have no bills yet.</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}
