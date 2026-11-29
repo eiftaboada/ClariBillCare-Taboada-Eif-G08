@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Payment history - ClariBill Care{% endblock %}
+{% block content %}
+<h1>Payment history</h1>
+<div class="card">
+    {% if payments %}
+    <div class="table-wrap">
+    <table class="simple">
+        <thead><tr><th>Date</th><th>Bill</th><th>Method</th><th>Reference</th><th class="right">Amount</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for pay in payments %}
+            <tr>
+                <td>{{ pay.payment_date|date:"M d, Y" }}</td>
+                <td><a href="{% url 'my_bill_detail' pay.bill_id %}">{{ pay.bill.bill_no }}</a></td>
+                <td>{{ pay.get_payment_method_display }}</td>
+                <td>{{ pay.reference_no|default:"-" }}</td>
+                <td class="right">₱{{ pay.amount|floatformat:"2g" }}</td>
+                <td>{{ pay.get_status_display }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+        <p class="muted">No payments have been recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

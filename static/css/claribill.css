@@ -59,3 +59,18 @@ table.simple th{text-align:left;font-size:.78rem;text-transform:uppercase;color:
 table.simple td{padding:.55rem .6rem;border-bottom:1px solid var(--line)}
 nav.topbar .who{font-size:.9rem;color:#d1fae5}
 input[type=file]{max-width:100%}
+
+/* billing feature */
+.table-wrap{overflow-x:auto}
+table.simple .right{text-align:right}
+table.simple tr.group th{background:var(--teal-light);color:var(--teal-dark);text-transform:none;font-size:.9rem;border-bottom:0}
+table.simple tr.subtotal td{color:var(--muted);font-size:.88rem;border-bottom:2px solid var(--line)}
+table.simple tfoot th{font-size:1rem;text-transform:none;color:var(--ink);border-bottom:0;padding-top:.7rem}
+.filters{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.filters input[type=text]{flex:1;min-width:220px;max-width:none}
+.filters select{width:auto}
+.badge.status-draft{background:#e5e7eb;color:#374151}
+.badge.status-issued{background:#dbeafe;color:#1d4ed8}
+.badge.status-partially_paid{background:#fef3c7;color:#b45309}
+.badge.status-paid{background:#dcfce7;color:#15803d}
+.badge.status-voided{background:#fee2e2;color:#b91c1c}

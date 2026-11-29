@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Patient records - ClariBill Care{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h1>Patient records</h1>
+    <a class="btn" href="{% url 'staff_patient_create' %}">New patient record</a>
+</div>
+<form method="get" class="card filters">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by patient number or name">
+    <button type="submit" class="btn">Search</button>
+    {% if q %}<a class="btn secondary" href="{% url 'staff_patient_list' %}">Clear</a>{% endif %}
+</form>
+<div class="card">
+    {% if patients %}
+    <div class="table-wrap">
+    <table class="simple">
+        <thead><tr><th>Patient no.</th><th>Name</th><th>Birth date</th><th>Contact</th><th>Account</th><th></th></tr></thead>
+        <tbody>
+        {% for p in patients %}
+            <tr>
+                <td>{{ p.hospital_patient_no }}</td>
+                <td>{{ p.full_name }}</td>
+                <td>{{ p.birth_date|date:"M d, Y" }}</td>
+                <td>{{ p.contact_number|default:"-" }}</td>
+                <td>{% if p.user %}<span class="badge">{{ p.user.username }}</span>{% else %}<span class="muted">Not registered</span>{% endif %}</td>
+                <td class="right nowrap">
+                    <a class="btn secondary small" href="{% url 'staff_patient_edit' p.pk %}">Edit</a>
+                    <form method="post" action="{% url 'staff_patient_delete' p.pk %}" style="display:inline"
+                          onsubmit="return confirm('Delete this patient record?');">
+                        {% csrf_token %}<button type="submit" class="btn secondary small">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+        <p class="muted">No patient records found.</p>
+    {% endif %}
+</div>
+{% endblock %}
