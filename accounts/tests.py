@@ -8,6 +8,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
+from billing.models import Patient
+
 User = get_user_model()
 PASSWORD = 'Str0ngPass!77'
 
@@ -27,9 +29,16 @@ def image_file(name='me.png', size=(20, 20)):
 
 class RegistrationTests(TestCase):
     data = {
+        'hospital_patient_no': 'HP-0001', 'birth_date': '1990-05-17',
         'username': 'maria', 'first_name': 'Maria', 'last_name': 'Santos',
         'email': 'maria@example.com', 'password1': PASSWORD, 'password2': PASSWORD,
     }
+
+    def setUp(self):
+        self.patient_record = Patient.objects.create(
+            hospital_patient_no='HP-0001', first_name='Maria', last_name='Santos',
+            birth_date='1990-05-17',
+        )
 
     def test_successful_registration_hashes_password_and_sets_patient_role(self):
         response = self.client.post(reverse('register'), self.data, follow=True)
@@ -40,6 +49,20 @@ class RegistrationTests(TestCase):
         self.assertNotEqual(user.password, PASSWORD)
         self.assertTrue(user.password.startswith('pbkdf2_'))
         self.assertTrue(user.check_password(PASSWORD))
+        self.patient_record.refresh_from_db()
+        self.assertEqual(self.patient_record.user, user)
+
+    def test_registration_fails_when_patient_number_and_birth_date_do_not_match(self):
+        response = self.client.post(reverse('register'), {**self.data, 'birth_date': '1991-01-01'})
+        self.assertContains(response, 'do not match any patient record')
+        self.assertFalse(User.objects.filter(username='maria').exists())
+
+    def test_registration_fails_when_patient_record_already_has_an_account(self):
+        self.patient_record.user = make_user('someone', email='someone@example.com')
+        self.patient_record.save()
+        response = self.client.post(reverse('register'), self.data)
+        self.assertContains(response, 'already has an account')
+        self.assertFalse(User.objects.filter(username='maria').exists())
 
     def test_role_cannot_be_chosen_by_the_visitor(self):
         self.client.post(reverse('register'), {**self.data, 'role': 'BILLING_STAFF'})
@@ -47,7 +70,7 @@ class RegistrationTests(TestCase):
 
     def test_required_fields(self):
         response = self.client.post(reverse('register'), {})
-        for field in ('username', 'first_name', 'last_name', 'email', 'password1', 'password2'):
+        for field in ('hospital_patient_no', 'birth_date', 'username', 'first_name', 'last_name', 'email', 'password1', 'password2'):
             self.assertFormError(response.context['form'], field, 'This field is required.')
         self.assertContains(response, 'Registration failed')
 
