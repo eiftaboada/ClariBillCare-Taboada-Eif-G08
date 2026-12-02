@@ -56,6 +56,26 @@ Migrations are committed in each app's `migrations/` folder. After pulling new c
 If your database already contains the tables from an earlier setup, run `python manage.py migrate --fake-initial` instead.
 
 
+
+
 ## Documentation
 
 - [PD2 Completion Report](docs/ClariBillCare-Taboada-Eif-G08-PD2.pdf)
+- [PD3 Hardening Report](docs/ClariBillCare-Taboada-Eif-G08-PD3.pdf)
+
+## PD3 hardening updates: PD2 issues
+
+### ISS-01 — Authorized billing staff registration
+The registration form supports Patient and Billing Staff account types. Patient registration still requires a matching, unlinked hospital patient record and birth date. Billing Staff registration requires the `STAFF_REGISTRATION_CODE` secret in `.env`; the code is checked server-side using a constant-time comparison. Never commit or share the code. If it is not configured, public staff registration is denied. Set a strong random code and share it only through a secure channel with authorized staff.
+
+### ISS-02 — Production profile photo storage
+Profile photos use Supabase Storage through its S3-compatible API when all `SUPABASE_S3_*` settings are configured. Create a bucket in Supabase Storage, create an S3 access key, and set the endpoint, bucket, region, access key, secret key, and public media URL base in `.env`. Configure the bucket's read policy appropriately for profile photos. Do not expose the S3 secret key or service-role credentials. Without these settings, Django uses local filesystem storage for development; local media is not a production hosting solution.
+
+After updating dependencies:
+```bash
+pip install -r requirements.txt
+python manage.py test
+```
+
+### Required secret rotation
+If real database credentials were ever committed in `.env.example` or pushed to a public repository, rotate the database password immediately in Supabase and update the local `.env`. `.env.example` must contain placeholders only.

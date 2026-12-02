@@ -86,6 +86,38 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Production profile-photo storage: Supabase Storage (S3-compatible).
+# When credentials are absent, local filesystem storage remains available for development/tests.
+SUPABASE_S3_ENDPOINT = os.getenv('SUPABASE_S3_ENDPOINT', '')
+SUPABASE_S3_BUCKET = os.getenv('SUPABASE_S3_BUCKET', '')
+SUPABASE_S3_REGION = os.getenv('SUPABASE_S3_REGION', 'ap-southeast-1')
+SUPABASE_S3_ACCESS_KEY_ID = os.getenv('SUPABASE_S3_ACCESS_KEY_ID', '')
+SUPABASE_S3_SECRET_ACCESS_KEY = os.getenv('SUPABASE_S3_SECRET_ACCESS_KEY', '')
+SUPABASE_PUBLIC_MEDIA_DOMAIN = os.getenv('SUPABASE_PUBLIC_MEDIA_DOMAIN', '')
+
+if all([SUPABASE_S3_ENDPOINT, SUPABASE_S3_BUCKET,
+        SUPABASE_S3_ACCESS_KEY_ID, SUPABASE_S3_SECRET_ACCESS_KEY]):
+    INSTALLED_APPS += ['storages']
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                'bucket_name': SUPABASE_S3_BUCKET,
+                'endpoint_url': SUPABASE_S3_ENDPOINT,
+                'region_name': SUPABASE_S3_REGION,
+                'access_key': SUPABASE_S3_ACCESS_KEY_ID,
+                'secret_key': SUPABASE_S3_SECRET_ACCESS_KEY,
+                'default_acl': None,
+                'querystring_auth': False,
+                'custom_domain': SUPABASE_PUBLIC_MEDIA_DOMAIN or None,
+                'file_overwrite': False,
+            },
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
