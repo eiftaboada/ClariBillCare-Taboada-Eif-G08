@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Page not found - ClariBill Care{% endblock %}
+{% block content %}
+<div class="card">
+    <h1>Page not found</h1>
+    <p>The page or record you requested could not be found.</p>
+    <p><a class="btn" href="{% url 'dashboard' %}">Back to dashboard</a></p>
+</div>
+{% endblock %}

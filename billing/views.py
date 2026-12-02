@@ -12,6 +12,8 @@ from django.views.generic import CreateView, DetailView, FormView, ListView, Upd
 from accounts.mixins import PatientRequiredMixin, StaffRequiredMixin
 from billing.forms import BillForm, BillItemForm, PatientForm, PaymentForm, VoidForm
 from billing.models import Bill, BillItem, Patient, Payment, bills_visible_to_patient
+from django.db import transaction
+from django.db.models import Q
 
 
 # ---------------------------------------------------------------------------
@@ -406,8 +408,9 @@ class PaymentCreateView(StaffRequiredMixin, BillGuardMixin, FormPageMixin, Creat
     def form_valid(self, form):
         form.instance.bill = self.bill
         form.instance.recorded_by = self.request.user
-        self.object = form.save()
-        self.bill.refresh_status()  # PARTIALLY_PAID / PAID follows the payments (BR-24)
+        with transaction.atomic():
+            self.object = form.save()
+            self.bill.refresh_status()
         messages.success(
             self.request,
             f'Payment of ₱{self.object.amount:,.2f} was recorded. Bill status: {self.bill.get_status_display()}.')
@@ -451,10 +454,11 @@ class PaymentVoidView(StaffRequiredMixin, FormPageMixin, FormView):
 
     def form_valid(self, form):
         payment = self.payment
-        payment.status = Payment.Status.VOIDED
-        payment.void_reason = form.cleaned_data['reason']
-        payment.save(update_fields=['status', 'void_reason'])
-        payment.bill.refresh_status()
+        with transaction.atomic():
+            payment.status = Payment.Status.VOIDED
+            payment.void_reason = form.cleaned_data['reason']
+            payment.save(update_fields=['status', 'void_reason'])
+            payment.bill.refresh_status()
         return super().form_valid(form)
 
     def get_success_message(self):
