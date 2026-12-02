@@ -1,6 +1,7 @@
 import io
 import shutil
 import tempfile
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -68,9 +69,38 @@ class RegistrationTests(TestCase):
         self.client.post(reverse('register'), {**self.data, 'role': 'BILLING_STAFF'})
         self.assertEqual(User.objects.get(username='maria').role, User.Role.PATIENT)
 
+
+    def test_billing_staff_registration_requires_valid_invitation_code(self):
+        staff_data = {
+            'account_type': User.Role.BILLING_STAFF,
+            'username': 'billingstaff', 'first_name': 'Bill', 'last_name': 'Staff',
+            'email': 'billingstaff@example.com', 'password1': PASSWORD, 'password2': PASSWORD,
+            'staff_registration_code': 'wrong-code',
+        }
+        with patch.dict('os.environ', {'STAFF_REGISTRATION_CODE': 'correct-private-code'}):
+            response = self.client.post(reverse('register'), staff_data)
+        self.assertContains(response, 'valid billing staff registration code')
+        self.assertFalse(User.objects.filter(username='billingstaff').exists())
+
+    def test_authorized_billing_staff_can_register_without_patient_record(self):
+        staff_data = {
+            'account_type': User.Role.BILLING_STAFF,
+            'username': 'billingstaff', 'first_name': 'Bill', 'last_name': 'Staff',
+            'email': 'billingstaff@example.com', 'password1': PASSWORD, 'password2': PASSWORD,
+            'staff_registration_code': 'correct-private-code',
+        }
+        with patch.dict('os.environ', {'STAFF_REGISTRATION_CODE': 'correct-private-code'}):
+            response = self.client.post(reverse('register'), staff_data, follow=True)
+        self.assertRedirects(response, reverse('login'))
+        staff = User.objects.get(username='billingstaff')
+        self.assertEqual(staff.role, User.Role.BILLING_STAFF)
+        self.assertFalse(Patient.objects.filter(user=staff).exists())
+
     def test_required_fields(self):
         response = self.client.post(reverse('register'), {})
-        for field in ('hospital_patient_no', 'birth_date', 'username', 'first_name', 'last_name', 'email', 'password1', 'password2'):
+        for field in ('hospital_patient_no', 'birth_date'):
+            self.assertFormError(response.context['form'], field, 'This field is required for patient accounts.')
+        for field in ('username', 'first_name', 'last_name', 'email', 'password1', 'password2'):
             self.assertFormError(response.context['form'], field, 'This field is required.')
         self.assertContains(response, 'Registration failed')
 
