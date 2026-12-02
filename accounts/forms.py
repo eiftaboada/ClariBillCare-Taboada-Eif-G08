@@ -7,28 +7,37 @@ from billing.models import Patient
 
 
 class RegistrationForm(UserCreationForm):
-    """Public sign-up form. Every field is required, the email must be valid and
-    unique, the username must be unique and both passwords must match. The hospital
-    patient number and birth date must match an existing patient record that does
-    not have an account yet (BR-03, BR-04)."""
+    """Patient registration requires a matching patient record. Staff registration
+    requires a private invitation code configured by the deployment administrator."""
+    class Meta(UserCreationForm.Meta):
+        model = CustomUser
+        fields = ('username', 'first_name', 'last_name', 'email')
 
+    ACCOUNT_CHOICES = (
+        (CustomUser.Role.PATIENT, 'Patient'),
+        (CustomUser.Role.BILLING_STAFF, 'Billing Staff'),
+    )
+    account_type = forms.ChoiceField(choices=ACCOUNT_CHOICES, initial=CustomUser.Role.PATIENT, required=False)
+    staff_registration_code = forms.CharField(
+        required=False, widget=forms.PasswordInput(render_value=False),
+        label='Billing staff registration code',
+        help_text='Required only for authorized billing staff registration.',
+    )
     hospital_patient_no = forms.CharField(
-        max_length=20, label='Hospital patient number',
-        help_text='The number printed on your hospital records. Ask the billing office if you do not have it.',
+        max_length=20, required=False, label='Hospital patient number',
+        help_text='Required for patient accounts.',
     )
     birth_date = forms.DateField(
-        label='Birth date', widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        required=False, label='Birth date',
+        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
     )
     first_name = forms.CharField(max_length=150)
     last_name = forms.CharField(max_length=150)
     email = forms.EmailField(max_length=254)
 
-    field_order = ['hospital_patient_no', 'birth_date', 'username', 'first_name', 'last_name',
-                   'email', 'password1', 'password2']
-
-    class Meta(UserCreationForm.Meta):
-        model = CustomUser
-        fields = ('username', 'first_name', 'last_name', 'email')
+    field_order = ['account_type', 'staff_registration_code', 'hospital_patient_no',
+                   'birth_date', 'username', 'first_name', 'last_name', 'email',
+                   'password1', 'password2']
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip().lower()
@@ -37,30 +46,47 @@ class RegistrationForm(UserCreationForm):
         return email
 
     def clean(self):
+        import hmac
+        import os
         cleaned = super().clean()
         self._patient = None
-        number = (cleaned.get('hospital_patient_no') or '').strip()
-        birth_date = cleaned.get('birth_date')
-        if number and birth_date:
-            patient = Patient.objects.filter(hospital_patient_no__iexact=number, birth_date=birth_date).first()
-            if patient is None:
-                raise forms.ValidationError(
-                    'The hospital patient number and birth date do not match any patient record. '
-                    'Please check them or ask the billing office.')
-            if patient.user_id is not None:
-                raise forms.ValidationError('This patient record already has an account.')
-            self._patient = patient
+        role = cleaned.get('account_type') or CustomUser.Role.PATIENT
+        if role == CustomUser.Role.BILLING_STAFF:
+            expected = os.environ.get('STAFF_REGISTRATION_CODE', '')
+            supplied = cleaned.get('staff_registration_code') or ''
+            if not expected or not hmac.compare_digest(supplied, expected):
+                self.add_error('staff_registration_code',
+                               'A valid billing staff registration code is required.')
+        elif role == CustomUser.Role.PATIENT:
+            number = (cleaned.get('hospital_patient_no') or '').strip()
+            birth_date = cleaned.get('birth_date')
+            if not number:
+                self.add_error('hospital_patient_no', 'This field is required for patient accounts.')
+            if not birth_date:
+                self.add_error('birth_date', 'This field is required for patient accounts.')
+            if number and birth_date:
+                patient = Patient.objects.filter(
+                    hospital_patient_no__iexact=number, birth_date=birth_date
+                ).first()
+                if patient is None:
+                    raise forms.ValidationError(
+                        'The hospital patient number and birth date do not match any patient record. '
+                        'Please check them or ask the billing office.')
+                if patient.user_id is not None:
+                    raise forms.ValidationError('This patient record already has an account.')
+                self._patient = patient
         return cleaned
 
     def save(self, commit=True):
         user = super().save(commit=False)
         user.email = self.cleaned_data['email']
-        user.role = CustomUser.Role.PATIENT
+        user.role = self.cleaned_data.get('account_type') or CustomUser.Role.PATIENT
         if commit:
             with transaction.atomic():
                 user.save()
-                self._patient.user = user
-                self._patient.save(update_fields=['user'])
+                if user.role == CustomUser.Role.PATIENT:
+                    self._patient.user = user
+                    self._patient.save(update_fields=['user'])
         return user
 
 
