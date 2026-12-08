@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Bill explanations · ClariBill Care{% endblock %}
+{% block content %}
+<section class="page-head"><div><p class="eyebrow">PATIENT CENTER</p><h1>Bill explanations</h1><p class="muted">Understand the charges on your hospital bills.</p></div></section>
+{% for explanation in explanations %}
+<article class="card feature-card"><div class="case-meta"><span class="badge"> {{ explanation.bill.bill_no }} </span><span class="muted small">{{ explanation.created_at|date:"M d, Y" }}</span></div><h2>{{ explanation.title }}</h2>{% if explanation.item %}<p class="muted small">Related charge: {{ explanation.item.description }}</p>{% endif %}<p>{{ explanation.explanation|linebreaksbr }}</p></article>
+{% empty %}<div class="card empty-state"><h2>No explanations yet</h2><p class="muted">When the billing team publishes an explanation for one of your bills, it will appear here.</p><a class="btn" href="{% url 'my_bill_list' %}">View my bills</a></div>{% endfor %}
+{% endblock %}

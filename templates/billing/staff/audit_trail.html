@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Audit trail · ClariBill Care{% endblock %}
+{% block content %}
+<section class="page-head"><div><p class="eyebrow">ADMINISTRATION</p><h1>Audit trail</h1><p class="muted">Recent recorded actions in ClariBill Care.</p></div></section>
+<div class="card table-wrap"><table class="simple"><thead><tr><th>Date & time</th><th>Staff / user</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>{% for log in logs %}<tr><td class="nowrap">{{ log.created_at|date:"M d, Y · P" }}</td><td>{{ log.actor|default:"System" }}</td><td>{{ log.action }}</td><td>{{ log.target_type }} #{{ log.target_id }}</td><td>{{ log.description }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">No audit events have been recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
