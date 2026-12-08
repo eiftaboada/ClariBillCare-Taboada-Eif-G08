@@ -74,3 +74,158 @@ table.simple tfoot th{font-size:1rem;text-transform:none;color:var(--ink);border
 .badge.status-partially_paid{background:#fef3c7;color:#b45309}
 .badge.status-paid{background:#dcfce7;color:#15803d}
 .badge.status-voided{background:#fee2e2;color:#b91c1c}
+
+
+
+/* ClariBill Care · warm maroon healthcare identity */
+:root{--teal:#7b2438;--teal-dark:#571626;--teal-light:#f6e8ec;--ink:#2d2023;--muted:#806f73;--line:#eadde0;--bg:#faf6f6;--card:#fff;--red:#a62d3d;--amber:#98621d;--green:#28734d;--blue:#395c91}
+body{background:linear-gradient(180deg,#fbf7f7 0,#f7f1f2 100%);color:var(--ink)}
+nav.topbar{background:#651c30;padding:.85rem clamp(1rem,3vw,2.4rem);box-shadow:0 5px 20px #57162620}
+nav.topbar .brand{font-size:1.22rem;letter-spacing:-.03em}
+nav.topbar a.link{padding:.48rem .72rem;color:#f8e9ed;border-radius:8px}
+nav.topbar a.link:hover{background:#ffffff20}
+main{max-width:1240px;margin:2rem auto;padding:0 clamp(1rem,3vw,2rem);min-height:72vh}
+h1{font-size:clamp(1.65rem,3vw,2.2rem);letter-spacing:-.04em;color:#431523}
+h2{color:#51202e}
+.card,.stat,.tile{border-color:#eadde0;border-radius:16px;box-shadow:0 8px 26px #54202b0a}
+.card{padding:1.35rem 1.5rem}
+.stat .num,.tile strong{color:#76243a}
+.btn{background:#7b2438;border-radius:9px;padding:.62rem 1rem;font-weight:650;box-shadow:0 3px 8px #7b24381a}
+.btn:hover{background:#571626}
+.btn.secondary{color:#6c2034;border-color:#d8b9c2;background:#fff}
+.btn.secondary:hover{background:#f8edf0}
+form input:focus,form select:focus,form textarea:focus{outline:3px solid #f3dce3;border-color:#9b5366}
+table.simple th{color:#80636b;border-color:#eadde0}
+table.simple td{border-color:#f0e7e9}
+table.simple tr.group th{background:#f7e9ed;color:#69253a}
+.badge{background:#f5e6eb;color:#6b2439}
+.badge.status-issued{background:#e9eef9;color:#34558c}
+.badge.status-partially_paid,.badge.status-in_review{background:#fff1d9;color:#916018}
+.badge.status-paid,.badge.status-resolved{background:#e5f4eb;color:#286d49}
+.badge.status-voided,.badge.status-closed{background:#fbe8e8;color:#a12d3c}
+.eyebrow{font-size:.72rem;letter-spacing:.16em;font-weight:800;color:#a15b6e;margin:0 0 .3rem}
+.page-head{margin-bottom:1.25rem}
+.page-head .muted{margin-top:-.4rem}
+.feature-card{border-left:4px solid #8a2d46}
+.case-meta{display:flex;align-items:center;gap:.7rem;margin-bottom:.7rem}
+.case-reply{background:#f8eff2;border-radius:8px;padding:.5rem .7rem;margin-top:.5rem;font-size:.86rem}
+.notification-row{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.notification-row.unread{border-left:4px solid #8a2d46;background:#fffafb}
+.notification-row p{margin:.35rem 0}
+.empty-state{text-align:center;padding:2.5rem 1.5rem}
+footer{color:#927d83}
+@media(max-width:720px){nav.topbar{gap:.4rem;padding:.7rem 1rem}nav.topbar .spacer{display:none}nav.topbar .who{display:none}.notification-row{align-items:flex-start;flex-direction:column}}
+
+
+/* -------------------------------------------------------
+   ClariBill Care · Figma-inspired maroon dashboard theme
+   Presentation-only overrides; existing page behavior is unchanged.
+-------------------------------------------------------- */
+:root{
+  --wine:#641d32;
+  --wine-deep:#4c1527;
+  --wine-soft:#f7e9ed;
+  --wine-muted:#a45d70;
+  --ink:#302329;
+  --muted:#887a7e;
+  --line:#eee5e7;
+  --bg:#f8f6f6;
+  --card:#ffffff;
+}
+html,body{min-height:100%;margin:0}
+body{background:#f8f6f6;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.app-shell{min-height:100vh;display:flex}
+.sidebar{width:248px;flex:0 0 248px;min-height:100vh;background:var(--wine);color:#fff;padding:1.45rem 1rem 1rem;display:flex;flex-direction:column;box-shadow:5px 0 22px rgba(69,20,36,.08)}
+.sidebar .brand{display:flex;align-items:center;gap:.7rem;color:#fff;text-decoration:none;padding:.25rem .55rem 1.7rem}
+.brand-mark{width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.4);border-radius:9px;font-size:1.1rem}
+.brand-copy{display:flex;flex-direction:column;line-height:1.25}
+.brand-copy strong{font-size:.98rem;letter-spacing:-.02em}
+.brand-copy small{font-size:.52rem;letter-spacing:.1em;color:#e6cbd3;margin-top:.25rem}
+.sidebar-section-label{font-size:.62rem;letter-spacing:.15em;font-weight:800;color:#d6aeba;padding:.35rem .7rem .65rem;margin:0}
+.side-nav{display:grid;gap:.3rem}
+.side-link{display:flex;align-items:center;gap:.8rem;color:#f3e4e8;text-decoration:none;padding:.72rem .8rem;border-radius:8px;font-size:.86rem;transition:background .18s ease,color .18s ease}
+.side-link:hover{background:rgba(255,255,255,.1);color:#fff}
+.side-link.active{background:#8b344d;color:#fff;box-shadow:inset 3px 0 #f0c5d0}
+.nav-icon{width:18px;text-align:center;font-size:1rem;color:#e7bdc8}
+.sidebar-welcome{padding:.8rem .4rem}
+.sidebar-welcome>p:not(.sidebar-section-label){font-size:.85rem;line-height:1.6;color:#f0dce2;padding:.2rem .35rem}
+.sidebar-cta{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:#fff;background:#87364e;padding:.7rem .8rem;border-radius:8px;font-size:.82rem;margin-top:1rem}
+.sidebar-bottom{margin-top:auto}
+.sidebar-note{display:flex;gap:.65rem;padding:.85rem .65rem;margin:1rem .1rem;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);border-radius:10px}
+.note-icon{font-size:1.15rem;color:#f0c6d1}
+.sidebar-note strong,.sidebar-note small{display:block}
+.sidebar-note strong{font-size:.72rem;font-weight:650}
+.sidebar-note small{font-size:.64rem;line-height:1.45;color:#e1c4cd;margin-top:.2rem}
+.sidebar-user{display:flex;align-items:center;gap:.6rem;padding:.85rem .35rem .2rem;border-top:1px solid rgba(255,255,255,.16)}
+.user-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:#f0dce2;color:var(--wine);font-weight:800;font-size:.85rem}
+.user-copy{min-width:0;flex:1}
+.user-copy strong,.user-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-copy strong{font-size:.75rem;color:#fff}
+.user-copy small{font-size:.65rem;color:#dfbdc7;margin-top:.1rem}
+.sidebar-user form{margin:0}
+.logout-button{background:transparent;border:0;color:#f1dce2;font-size:1.2rem;padding:.3rem;cursor:pointer}
+.logout-button:hover{color:#fff}
+.workspace{min-width:0;flex:1;display:flex;flex-direction:column}
+.workspace>.topbar{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem clamp(1.2rem,3vw,2.5rem);background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(50,25,34,.025);color:var(--ink)}
+.topbar-context{display:flex;flex-direction:column;gap:.12rem}
+.topbar-kicker{font-size:.62rem;letter-spacing:.14em;font-weight:800;color:#9b6675}
+.topbar-subtitle{font-size:.83rem;color:var(--muted)}
+.topbar-actions{display:flex;align-items:center;gap:1rem}
+.topbar-notification{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;text-decoration:none;color:#795061;font-size:1.05rem}
+.topbar-profile{display:flex;align-items:center;gap:.55rem;text-decoration:none;color:var(--ink)}
+.topbar-profile strong,.topbar-profile small{display:block}
+.topbar-profile strong{font-size:.75rem}
+.topbar-profile small{font-size:.65rem;color:var(--muted);margin-top:.1rem}
+.small-avatar{width:32px;height:32px;flex-basis:32px;font-size:.75rem}
+.profile-chevron{color:#9a858c;margin-left:.15rem}
+main{width:100%;max-width:1440px;flex:1;margin:0 auto;padding:2rem clamp(1.2rem,3vw,2.5rem);min-height:0}
+h1{font-size:clamp(1.5rem,2.2vw,2rem);letter-spacing:-.045em;color:#4e1a2c;margin:.15rem 0 .35rem}
+h2{font-size:1.05rem;color:#512234;letter-spacing:-.02em}
+h3{color:#512234}
+main>p.muted{margin:.15rem 0 1.5rem;font-size:.9rem}
+.card,.stat,.tile{background:#fff;border:1px solid #eee5e7;border-radius:12px;box-shadow:0 4px 16px rgba(74,25,41,.035)}
+.card{padding:1.25rem 1.4rem;margin-bottom:1.15rem}
+.grid,.tiles{gap:.9rem}
+.stat{padding:1.05rem 1.15rem}
+.stat .num,.tile strong{color:#76283f}
+.stat .num{font-size:1.55rem;letter-spacing:-.04em}
+.stat .label{font-size:.78rem}
+.tile{padding:1.05rem 1.1rem;color:#75676c;font-size:.82rem;line-height:1.5;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.tile:hover{border-color:#d8b6c1;box-shadow:0 7px 20px rgba(74,25,41,.07);transform:translateY(-2px)}
+.tile strong{font-size:.9rem;margin-bottom:.25rem}
+.btn{background:var(--wine);border-radius:7px;padding:.58rem .95rem;font-size:.84rem;font-weight:650;box-shadow:none}
+.btn:hover{background:var(--wine-deep)}
+.btn.secondary{color:var(--wine);border:1px solid #dec4cc;background:#fff}
+.btn.secondary:hover{background:#fbf1f4}
+.badge{background:#f5e7eb;color:#72283e}
+table.simple{font-size:.84rem}
+table.simple th{font-size:.68rem;letter-spacing:.05em;color:#8d747c;border-bottom:1px solid var(--line);padding:.7rem .65rem}
+table.simple td{padding:.75rem .65rem;border-bottom:1px solid #f1ebed}
+table.simple tr:hover td{background:#fdfafb}
+table.simple tr.group th{background:#faf0f3;color:#70283e}
+form input[type=text],form input[type=email],form input[type=password],form input[type=number],form input[type=date],form select,form textarea{max-width:100%;border:1px solid #e3d9dc;border-radius:7px;padding:.65rem .75rem;background:#fff}
+form input:focus,form select:focus,form textarea:focus{outline:3px solid #f8e9ed;border-color:#a65e73}
+.messages li{border-radius:8px}
+footer{padding:1rem 1.5rem 1.25rem;font-size:.72rem;color:#a09297}
+footer span{padding:0 .2rem;color:#c5aab2}
+.auth{max-width:460px}
+@media(max-width:900px){
+ .sidebar{width:218px;flex-basis:218px;padding-left:.75rem;padding-right:.75rem}
+ main{padding:1.5rem 1.2rem}
+}
+@media(max-width:680px){
+ .app-shell{display:block}
+ .sidebar{width:100%;min-height:0;padding:.65rem .8rem}
+ .sidebar .brand{padding:.25rem .35rem .7rem}
+ .sidebar-section-label,.sidebar-bottom,.sidebar-welcome{display:none}
+ .side-nav{display:flex;overflow-x:auto;gap:.35rem;padding:.15rem 0 .3rem}
+ .side-link{flex:0 0 auto;padding:.55rem .7rem;font-size:.75rem;white-space:nowrap}
+ .nav-icon{width:auto}
+ .workspace>.topbar{min-height:62px;padding:.65rem 1rem}
+ .topbar-subtitle{font-size:.72rem}
+ .topbar-profile>span:not(.user-avatar):not(.profile-chevron){display:none}
+ .topbar-actions{gap:.5rem}
+ main{padding:1.2rem 1rem;margin:0 auto}
+ .grid,.tiles{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+ .card{padding:1rem}
+}
