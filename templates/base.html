@@ -8,41 +8,89 @@
     <link rel="stylesheet" href="{% static 'css/claribill.css' %}">
 </head>
 <body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="{% url 'home' %}">
+            <span class="brand-mark">✚</span>
+            <span class="brand-copy"><strong>ClariBill Care</strong><small>HOSPITAL BILLING SIMPLIFIED</small></span>
+        </a>
 
-<nav class="topbar">
-    <a class="brand" href="{% url 'home' %}">ClariBill Care</a>
-    {% if user.is_authenticated %}
-        {% if user.is_billing_staff %}
-            <a class="link" href="{% url 'staff_dashboard' %}">Staff Dashboard</a>
+        {% if user.is_authenticated %}
+        <div class="sidebar-section-label">MAIN MENU</div>
+        <nav class="side-nav" aria-label="Main navigation">
+            {% if user.is_billing_staff %}
+                <a class="side-link {% if request.resolver_match.url_name == 'staff_dashboard' %}active{% endif %}" href="{% url 'staff_dashboard' %}"><span class="nav-icon">▦</span>Dashboard</a>
+                <a class="side-link {% if 'bill' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'staff_bill_list' %}"><span class="nav-icon">▤</span>Billing management</a>
+                <a class="side-link {% if 'patient' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'staff_patient_list' %}"><span class="nav-icon">♙</span>Patient records</a>
+                <a class="side-link {% if 'case' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'staff_case_list' %}"><span class="nav-icon">☷</span>Inquiries &amp; disputes</a>
+                <a class="side-link {% if request.resolver_match.url_name == 'audit_trail' %}active{% endif %}" href="{% url 'audit_trail' %}"><span class="nav-icon">◷</span>Audit trail</a>
+            {% else %}
+                <a class="side-link {% if request.resolver_match.url_name == 'patient_dashboard' %}active{% endif %}" href="{% url 'patient_dashboard' %}"><span class="nav-icon">▦</span>Dashboard</a>
+                <a class="side-link {% if 'bill' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'my_bill_list' %}"><span class="nav-icon">▤</span>My bills</a>
+                <a class="side-link {% if 'payment' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'my_payment_list' %}"><span class="nav-icon">₱</span>Payment records</a>
+                <a class="side-link {% if 'explanation' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'patient_explanations' %}"><span class="nav-icon">ⓘ</span>Bill explanations</a>
+                <a class="side-link {% if 'case' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'patient_cases' %}"><span class="nav-icon">☷</span>Support</a>
+            {% endif %}
+            <a class="side-link {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}"><span class="nav-icon">♧</span>Notifications</a>
+            <a class="side-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'profile' %}"><span class="nav-icon">♙</span>My profile</a>
+        </nav>
         {% else %}
-            <a class="link" href="{% url 'patient_dashboard' %}">Patient Dashboard</a>
+        <div class="sidebar-welcome">
+            <p class="sidebar-section-label">WELCOME</p>
+            <p>Clear hospital billing for better patient understanding.</p>
+            <a href="{% url 'login' %}" class="sidebar-cta">Sign in to continue <span>→</span></a>
+        </div>
         {% endif %}
-    {% endif %}
-    <span class="spacer"></span>
-    {% if user.is_authenticated %}
-        <a class="link" href="{% url 'profile' %}">My Profile</a>
-        <span class="who">Signed in as {{ user.username }}</span>
-        <form method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button type="submit">Log out</button>
-        </form>
-    {% else %}
-        <a class="link" href="{% url 'login' %}">Log in</a>
-        <a class="link" href="{% url 'register' %}">Register</a>
-    {% endif %}
-</nav>
 
-<main>
-    {% if messages %}
-        <ul class="messages">
-            {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
-        </ul>
-    {% endif %}
+        <div class="sidebar-bottom">
+            <div class="sidebar-note">
+                <span class="note-icon">♡</span>
+                <div><strong>Your care, clearly connected.</strong><small>Billing information made easier to understand.</small></div>
+            </div>
+            {% if user.is_authenticated %}
+            <div class="sidebar-user">
+                <div class="user-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+                <div class="user-copy"><strong>{{ user.get_full_name|default:user.username }}</strong><small>{% if user.is_billing_staff %}Billing staff{% else %}Patient{% endif %}</small></div>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="logout-button" type="submit" aria-label="Log out" title="Log out">↪</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </aside>
 
-    {% block content %}{% endblock %}
-</main>
+    <div class="workspace">
+        <header class="topbar">
+            <div class="topbar-context">
+                <span class="topbar-kicker">CLARIBILL CARE</span>
+                <span class="topbar-subtitle">Your healthcare billing portal</span>
+            </div>
+            {% if user.is_authenticated %}
+            <div class="topbar-actions">
+                <a class="topbar-notification" href="{% url 'notifications' %}" aria-label="Notifications">♧</a>
+                <a class="topbar-profile" href="{% url 'profile' %}">
+                    <span class="user-avatar small-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+                    <span><strong>{{ user.get_full_name|default:user.username }}</strong><small>{% if user.is_billing_staff %}Staff account{% else %}Patient account{% endif %}</small></span>
+                    <span class="profile-chevron">⌄</span>
+                </a>
+            </div>
+            {% else %}
+            <div class="topbar-actions"><a class="btn secondary small" href="{% url 'login' %}">Log in</a><a class="btn small" href="{% url 'register' %}">Create account</a></div>
+            {% endif %}
+        </header>
 
-<footer>ClariBill Care &middot; Clear hospital billing for better patient understanding</footer>
+        <main>
+            {% if messages %}
+                <ul class="messages">
+                    {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
 
+        <footer>ClariBill Care <span>·</span> Clear hospital billing for better patient understanding</footer>
+    </div>
+</div>
 </body>
 </html>

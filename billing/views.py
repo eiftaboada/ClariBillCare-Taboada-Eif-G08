@@ -3,13 +3,14 @@ from functools import cached_property
 
 from django.contrib import messages
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
 from accounts.mixins import PatientRequiredMixin, StaffRequiredMixin
+from accounts.models import CustomUser
 from billing.forms import BillForm, BillItemForm, PatientForm, PaymentForm, VoidForm
 from billing.models import Bill, BillItem, Patient, Payment, bills_visible_to_patient
 from django.db import transaction
@@ -505,3 +506,131 @@ class MyPaymentListView(PatientRequiredMixin, ListView):
 
     def get_queryset(self):
         return Payment.objects.filter(bill__patient__user=self.request.user).select_related('bill')
+
+
+
+# ---------------------------------------------------------------------------
+# Patient support, explanations, notifications and audit trail
+# ---------------------------------------------------------------------------
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.views.decorators.http import require_POST
+from billing.models import BillingCase, BillExplanation, Notification, AuditLog
+from billing.forms import BillingCaseForm, CaseResponseForm, BillExplanationForm
+
+
+def _staff(user):
+    return user.is_authenticated and user.is_billing_staff
+
+
+def _audit(actor, action, obj, description):
+    AuditLog.objects.create(actor=actor, action=action, target_type=obj.__class__.__name__,
+                            target_id=str(obj.pk), description=description)
+
+
+def _notify(user, title, message, url=""):
+    if user:
+        Notification.objects.create(recipient=user, title=title, message=message, url=url)
+
+
+@login_required
+def patient_explanations(request):
+    if request.user.is_billing_staff:
+        return redirect("staff_bill_list")
+    bills = bills_visible_to_patient(request.user)
+    explanations = BillExplanation.objects.filter(bill__in=bills, is_published=True).select_related("bill", "item", "created_by")
+    return render(request, "billing/patient/explanations.html", {"explanations": explanations})
+
+
+@login_required
+@user_passes_test(_staff)
+def staff_explanation_create(request, pk):
+    bill = get_object_or_404(Bill, pk=pk)
+    form = BillExplanationForm(request.POST or None, bill=bill)
+    if request.method == "POST" and form.is_valid():
+        explanation = form.save(commit=False)
+        explanation.bill = bill
+        explanation.created_by = request.user
+        explanation.save()
+        _audit(request.user, "PUBLISHED_EXPLANATION", explanation, f"Published an explanation for {bill.bill_no}.")
+        _notify(bill.patient.user, "A bill explanation is available", f"New explanation: {explanation.title}", reverse("patient_explanations"))
+        messages.success(request, "Bill explanation published.")
+        return redirect("staff_bill_detail", pk=bill.pk)
+    return render(request, "billing/form.html", {"form": form, "form_title": "Add bill explanation",
+        "submit_label": "Publish explanation", "cancel_url": reverse("staff_bill_detail", args=[bill.pk])})
+
+
+@login_required
+def patient_cases(request):
+    if request.user.is_billing_staff:
+        return redirect("staff_case_list")
+    patient = get_object_or_404(Patient, user=request.user)
+    cases = BillingCase.objects.filter(patient=patient).select_related("bill")
+    return render(request, "billing/patient/cases.html", {"cases": cases})
+
+
+@login_required
+def patient_case_create(request):
+    if request.user.is_billing_staff:
+        return redirect("staff_case_list")
+    patient = get_object_or_404(Patient, user=request.user)
+    form = BillingCaseForm(request.POST or None, patient=patient)
+    if request.method == "POST" and form.is_valid():
+        case = form.save(commit=False)
+        case.patient = patient
+        case.save()
+        _audit(request.user, "SUBMITTED_CASE", case, f"Submitted {case.get_kind_display().lower()} for {case.bill.bill_no}.")
+        for staff in CustomUser.objects.filter(role=CustomUser.Role.BILLING_STAFF):
+            _notify(staff, "New patient billing case", f"{case.get_kind_display()}: {case.subject}", reverse("staff_case_detail", args=[case.pk]))
+        messages.success(request, "Your message was sent to the billing team.")
+        return redirect("patient_cases")
+    return render(request, "billing/form.html", {"form": form, "form_title": "New inquiry or dispute",
+        "submit_label": "Send to billing team", "cancel_url": reverse("patient_cases")})
+
+
+@login_required
+@user_passes_test(_staff)
+def staff_case_list(request):
+    cases = BillingCase.objects.select_related("patient", "bill").all()
+    status = request.GET.get("status", "")
+    if status:
+        cases = cases.filter(status=status)
+    return render(request, "billing/staff/cases.html", {"cases": cases, "statuses": BillingCase.Status.choices, "selected_status": status})
+
+
+@login_required
+@user_passes_test(_staff)
+def staff_case_detail(request, pk):
+    case = get_object_or_404(BillingCase.objects.select_related("patient__user", "bill"), pk=pk)
+    form = CaseResponseForm(request.POST or None, initial={"staff_response": case.staff_response, "status": case.status})
+    if request.method == "POST" and form.is_valid():
+        case.staff_response = form.cleaned_data["staff_response"]
+        case.status = form.cleaned_data["status"]
+        case.responded_by = request.user
+        case.save()
+        _audit(request.user, "RESPONDED_TO_CASE", case, f"Updated case {case.pk} for {case.bill.bill_no}.")
+        _notify(case.patient.user, "Your billing case was updated", f"{case.subject}: {case.get_status_display()}", reverse("patient_cases"))
+        messages.success(request, "Your response was saved and the patient was notified.")
+        return redirect("staff_case_detail", pk=case.pk)
+    return render(request, "billing/staff/case_detail.html", {"case": case, "form": form})
+
+
+@login_required
+def notifications_list(request):
+    items = Notification.objects.filter(recipient=request.user)
+    return render(request, "billing/notifications.html", {"notifications": items})
+
+
+@login_required
+@require_POST
+def notification_mark_read(request, pk):
+    item = get_object_or_404(Notification, pk=pk, recipient=request.user)
+    item.is_read = True
+    item.save(update_fields=["is_read"])
+    return redirect(item.url or "notifications")
+
+
+@login_required
+@user_passes_test(_staff)
+def audit_trail(request):
+    logs = AuditLog.objects.select_related("actor")[:250]
+    return render(request, "billing/staff/audit_trail.html", {"logs": logs})

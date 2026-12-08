@@ -27,4 +27,14 @@ urlpatterns = [
     path('my/bills/', views.MyBillListView.as_view(), name='my_bill_list'),
     path('my/bills/<int:pk>/', views.MyBillDetailView.as_view(), name='my_bill_detail'),
     path('my/payments/', views.MyPaymentListView.as_view(), name='my_payment_list'),
+    path('my/explanations/', views.patient_explanations, name='patient_explanations'),
+    path('staff/bills/<int:pk>/explanations/new/', views.staff_explanation_create, name='staff_explanation_create'),
+    path('my/billing-cases/', views.patient_cases, name='patient_cases'),
+    path('my/billing-cases/new/', views.patient_case_create, name='patient_case_create'),
+    path('staff/billing-cases/', views.staff_case_list, name='staff_case_list'),
+    path('staff/billing-cases/<int:pk>/', views.staff_case_detail, name='staff_case_detail'),
+    path('notifications/', views.notifications_list, name='notifications'),
+    path('notifications/<int:pk>/read/', views.notification_mark_read, name='notification_mark_read'),
+    path('staff/audit-trail/', views.audit_trail, name='audit_trail'),
 ]
+
