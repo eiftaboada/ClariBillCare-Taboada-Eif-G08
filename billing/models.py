@@ -251,3 +251,68 @@ def bills_visible_to_patient(user):
     return (Bill.objects.filter(patient__user=user)
             .exclude(status=Bill.Status.DRAFT)
             .select_related('patient'))
+
+
+
+class BillExplanation(models.Model):
+    """Plain-language explanation of a bill charge, published by billing staff."""
+    bill = models.ForeignKey(Bill, on_delete=models.CASCADE, related_name="explanations")
+    item = models.ForeignKey(BillItem, null=True, blank=True, on_delete=models.SET_NULL, related_name="explanations")
+    title = models.CharField(max_length=120)
+    explanation = models.TextField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="bill_explanations_created")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    is_published = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class BillingCase(models.Model):
+    """Patient inquiry or dispute linked to one of the patient's issued bills."""
+    class Kind(models.TextChoices):
+        INQUIRY = "INQUIRY", "Inquiry"
+        DISPUTE = "DISPUTE", "Dispute"
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "Open"
+        IN_REVIEW = "IN_REVIEW", "In review"
+        RESOLVED = "RESOLVED", "Resolved"
+        CLOSED = "CLOSED", "Closed"
+    bill = models.ForeignKey(Bill, on_delete=models.PROTECT, related_name="cases")
+    patient = models.ForeignKey(Patient, on_delete=models.PROTECT, related_name="billing_cases")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    subject = models.CharField(max_length=140)
+    message = models.TextField()
+    staff_response = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    responded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="billing_cases_answered")
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+
+class Notification(models.Model):
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="claribill_notifications")
+    title = models.CharField(max_length=140)
+    message = models.CharField(max_length=300)
+    url = models.CharField(max_length=255, blank=True)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class AuditLog(models.Model):
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="claribill_audit_events")
+    action = models.CharField(max_length=80)
+    target_type = models.CharField(max_length=80)
+    target_id = models.CharField(max_length=40, blank=True)
+    description = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]

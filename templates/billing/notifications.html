@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Notifications · ClariBill Care{% endblock %}
+{% block content %}
+<section class="page-head"><div><p class="eyebrow">UPDATES</p><h1>Notifications</h1><p class="muted">Updates about your billing activity and requests.</p></div></section>
+{% for item in notifications %}<article class="card notification-row {% if not item.is_read %}unread{% endif %}"><div><strong>{{ item.title }}</strong><p>{{ item.message }}</p><span class="muted small">{{ item.created_at|date:"M d, Y · P" }}</span></div><div class="actions">{% if item.url %}<a class="btn secondary small" href="{{ item.url }}">Open</a>{% endif %}{% if not item.is_read %}<form method="post" action="{% url 'notification_mark_read' item.pk %}">{% csrf_token %}<button class="btn small" type="submit">Mark read</button></form>{% endif %}</div></article>{% empty %}<div class="card empty-state"><h2>You're all caught up</h2><p class="muted">New updates will appear here.</p></div>{% endfor %}
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Inquiries & disputes · ClariBill Care{% endblock %}
+{% block content %}
+<section class="page-head"><div><p class="eyebrow">PATIENT SUPPORT</p><h1>Inquiries & disputes</h1><p class="muted">Ask a question or request a review of a bill.</p></div><a class="btn" href="{% url 'patient_case_create' %}">＋ New request</a></section>
+<div class="card table-wrap"><table class="simple"><thead><tr><th>Request</th><th>Bill</th><th>Type</th><th>Status</th><th>Updated</th></tr></thead><tbody>{% for case in cases %}<tr><td><strong>{{ case.subject }}</strong><div class="muted small">{{ case.message|truncatechars:75 }}</div>{% if case.staff_response %}<div class="case-reply"><b>Billing team:</b> {{ case.staff_response|truncatechars:100 }}</div>{% endif %}</td><td>{{ case.bill.bill_no }}</td><td>{{ case.get_kind_display }}</td><td><span class="badge status-{{ case.status|lower }}">{{ case.get_status_display }}</span></td><td>{{ case.updated_at|date:"M d, Y" }}</td></tr>{% empty %}<tr><td colspan="5" class="muted">You haven't submitted any requests yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

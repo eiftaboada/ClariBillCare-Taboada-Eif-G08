@@ -5,7 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import CustomUser
-from billing.models import Bill, BillItem, ChargeCategory, Patient, Payment
+from billing.models import Bill, BillItem, ChargeCategory, Patient, Payment, bills_visible_to_patient
 
 
 def date_widget():
@@ -144,3 +144,38 @@ class VoidForm(forms.Form):
         widget=forms.Textarea(attrs={'rows': 3}),
         error_messages={'required': 'A reason is required.'},
     )
+
+
+
+class BillingCaseForm(forms.ModelForm):
+    class Meta:
+        from billing.models import BillingCase
+        model = BillingCase
+        fields = ("bill", "kind", "subject", "message")
+        widgets = {"message": forms.Textarea(attrs={"rows": 5})}
+
+    def __init__(self, *args, patient=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if patient:
+            self.fields["bill"].queryset = bills_visible_to_patient(patient.user)
+            self.fields["bill"].label_from_instance = lambda b: f"{b.bill_no} · ₱{b.total_amount:,.2f}"
+
+
+class CaseResponseForm(forms.Form):
+    staff_response = forms.CharField(label="Response to patient", widget=forms.Textarea(attrs={"rows": 5}))
+    status = forms.ChoiceField(choices=[("IN_REVIEW", "In review"), ("RESOLVED", "Resolved"), ("CLOSED", "Closed")])
+
+
+class BillExplanationForm(forms.ModelForm):
+    class Meta:
+        from billing.models import BillExplanation
+        model = BillExplanation
+        fields = ("item", "title", "explanation", "is_published")
+        widgets = {"explanation": forms.Textarea(attrs={"rows": 5})}
+
+    def __init__(self, *args, bill=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if bill:
+            self.fields["item"].queryset = bill.items.all()
+            self.fields["item"].required = False
+            self.fields["item"].empty_label = "General explanation for this bill"
