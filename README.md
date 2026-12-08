@@ -20,7 +20,7 @@ Billing staff prepare itemized hospital bills; patients view their own bills gro
 
 **Business rules enforced:** BR-03/04 (registration needs a matching, unlinked patient record), BR-09/10/13 (patient visibility, read-only, drafts hidden), BR-12 (unique bill number), BR-14 (issue needs an item), BR-15/16/17 (category, quantity > 0, price >= 0, auto totals), BR-18 (date order), BR-19 (issued bills can only be voided, with a reason), BR-21 to BR-25 (payment rules and status), plus database CHECK constraints.
 
-Not yet implemented (later increments): bill explanations, inquiries and disputes, notifications, audit trail.
+Implemented in this increment: published bill explanations, patient inquiries and disputes with staff responses, in-app notifications, and a staff audit-trail screen. See the feature section below.
 
 ## Account Feature
 - **Registration** – `/register/` with required fields, valid/unique email, unique username, matching passwords, hashed passwords (Django auth) and success/error messages. The patient must enter the hospital patient number and birth date of an existing patient record that has no account yet.
@@ -79,3 +79,11 @@ python manage.py test
 
 ### Required secret rotation
 If real database credentials were ever committed in `.env.example` or pushed to a public repository, rotate the database password immediately in Supabase and update the local `.env`. `.env.example` must contain placeholders only.
+
+
+## Patient understanding and support increment
+- **Bill explanations** – billing staff can publish plain-language explanations for a bill or a specific charge from the staff bill detail screen. Patients see published explanations at `/my/explanations/`.
+- **Inquiries and disputes** – patients submit a question or dispute against one of their visible bills at `/my/billing-cases/`. Billing staff review and respond at `/staff/billing-cases/`; status can be moved to In review, Resolved, or Closed.
+- **Notifications** – in-app notifications are created when staff publish an explanation or respond to a patient case. Each signed-in user sees only their own notifications at `/notifications/`.
+- **Audit trail** – staff can view recorded explanation publication and patient-case submission/response events at `/staff/audit-trail/`. This is an initial audit scope, not yet a comprehensive immutable log of every bill/payment/profile action.
+- **Database** – run `python manage.py migrate` to create the new support tables.
