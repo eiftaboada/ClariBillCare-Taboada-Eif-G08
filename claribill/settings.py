@@ -6,12 +6,12 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-
 load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.environ['SECRET_KEY']
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -27,6 +27,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -79,12 +80,19 @@ TIME_ZONE = 'Asia/Manila'
 USE_I18N = True
 USE_TZ = True
 
+# Static files (served by WhiteNoise)
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
-
+# Media files
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 # Production profile-photo storage: Supabase Storage (S3-compatible).
 # When credentials are absent, local filesystem storage remains available for development/tests.
@@ -98,35 +106,35 @@ SUPABASE_PUBLIC_MEDIA_DOMAIN = os.getenv('SUPABASE_PUBLIC_MEDIA_DOMAIN', '')
 if all([SUPABASE_S3_ENDPOINT, SUPABASE_S3_BUCKET,
         SUPABASE_S3_ACCESS_KEY_ID, SUPABASE_S3_SECRET_ACCESS_KEY]):
     INSTALLED_APPS += ['storages']
-    STORAGES = {
-        'default': {
-            'BACKEND': 'storages.backends.s3.S3Storage',
-            'OPTIONS': {
-                'bucket_name': SUPABASE_S3_BUCKET,
-                'endpoint_url': SUPABASE_S3_ENDPOINT,
-                'region_name': SUPABASE_S3_REGION,
-                'access_key': SUPABASE_S3_ACCESS_KEY_ID,
-                'secret_key': SUPABASE_S3_SECRET_ACCESS_KEY,
-                'default_acl': None,
-                'querystring_auth': False,
-                'custom_domain': SUPABASE_PUBLIC_MEDIA_DOMAIN or None,
-                'file_overwrite': False,
-            },
-        },
-        'staticfiles': {
-            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    # Only replace 'default' so the WhiteNoise 'staticfiles' config is kept.
+    STORAGES['default'] = {
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'bucket_name': SUPABASE_S3_BUCKET,
+            'endpoint_url': SUPABASE_S3_ENDPOINT,
+            'region_name': SUPABASE_S3_REGION,
+            'access_key': SUPABASE_S3_ACCESS_KEY_ID,
+            'secret_key': SUPABASE_S3_SECRET_ACCESS_KEY,
+            'default_acl': None,
+            'querystring_auth': False,
+            'custom_domain': SUPABASE_PUBLIC_MEDIA_DOMAIN or None,
+            'file_overwrite': False,
         },
     }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-
 AUTH_USER_MODEL = 'accounts.CustomUser'
 
-
 LOGIN_URL = 'login'
-LOGIN_REDIRECT_URL = 'dashboard'   
+LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
 
 CSRF_COOKIE_NAME = 'claribill_csrftoken'
 SESSION_COOKIE_NAME = 'claribill_sessionid'
+
+# HTTPS behind Render's proxy
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
